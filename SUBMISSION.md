@@ -2,8 +2,8 @@
 
 Candidate name: Vaddi Nischal Ram  
 Institution and roll: Vellore Institute of Technology | 23BRS1048  
-GitHub repository: [Reviewer-accessible URL]  
-Target commit: [Frozen commit SHA supplied at submission]
+GitHub repository: https://github.com/nischalram72/Yubi-Assignment  
+Target commit: The coordinator submission identifies the frozen revision. Run `git rev-parse HEAD` on that checkout to reproduce its full SHA.
 
 ## 1. Problem definition
 
