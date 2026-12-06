@@ -22,6 +22,7 @@ class Invariants(unittest.TestCase):
 
     def test_order_and_retransmissions(self):
         target = run(self.g, self.v, self.d, self.s, self.o)
+        self.assertEqual(target["verdict"], "violation")
         for perm in itertools.permutations([self.g, self.v, self.d, self.s, self.o]):
             self.assertEqual(run(*perm, self.o), target)
 
@@ -40,6 +41,7 @@ class Invariants(unittest.TestCase):
 
     def test_opt_out_at_offer_time(self):
         result = run(event("customer", 5, "Stop calling me."), self.o)
+        self.assertEqual(result["verdict"], "violation")
         self.assertEqual(result["findings"][0]["evidence"], ["customer-5", "agent-5"])
 
     def test_hypothetical_is_not_confirmed_disclosure(self):

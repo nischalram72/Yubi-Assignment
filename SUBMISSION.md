@@ -3,7 +3,7 @@
 Candidate name: Vaddi Nischal Ram  
 Institution and roll: Vellore Institute of Technology | 23BRS1048  
 GitHub repository: https://github.com/nischalram72/Yubi-Assignment  
-Published baseline: 9048bfa3b73f972261089c3f09cb01d19d71bf1e (the measurements below cover the revised implementation).
+Target commit hash: [View the frozen submission SHA](https://github.com/nischalram72/Yubi-Assignment/commit/yubi-submission) or run `git rev-parse yubi-submission`. In an exported Git archive: `$Format:%H$`.
 
 ## 1. Problem definition
 

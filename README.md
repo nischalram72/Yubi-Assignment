@@ -10,7 +10,14 @@ From this directory with Python 3.14.3 installed:
 python demo.py
 ```
 
-This compiles the source, runs the invariant tests, audits the labeled examples, and benchmarks 10,000 synthetic calls. The implementation uses only the Python standard library. A Dockerfile specifies the same Python patch release for container builds.
+This compiles the source, runs 13 tests, audits the 12 labeled examples, and benchmarks 10,000 synthetic calls. The implementation uses only the Python standard library. The Dockerfile pins Python 3.14.3 and the base image digest. To reproduce the CI demo with Docker, run these commands from the repository root:
+
+```sh
+docker build -t yubi-voice-audit .
+docker run --rm --network none yubi-voice-audit
+```
+
+The [technical report](SUBMISSION.md) covers the policy design, benchmark methods, trade-offs, and AI assistance. The [frozen submission](https://github.com/nischalram72/Yubi-Assignment/tree/yubi-submission) identifies the version used for the hand-in.
 
 ## Try the interview demo
 
