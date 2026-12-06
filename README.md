@@ -33,7 +33,7 @@ Each UTF-8 JSON line contains one complete call. Use `--input -` for a continuou
 | auth_reset | Verification expires or is revoked |
 | gap | Upstream reports missing evidence |
 
-The input adapter must authenticate the event source and supply correct speaker labels. Call state starts unverified. An affirmative, supported numeric balance disclosure requires earlier verification. A recognized marketing offer following a recognized opt-out in the same call is a violation. Same-time opt-outs and resets take precedence. A gap makes the prior state uncertain and keeps the call under review unless a definite violation is found. Exact duplicate events are ignored. Conflicting copies and malformed records stop the input with a line number.
+The input adapter must authenticate the event source and supply correct speaker labels. Call state starts unverified. A supported balance disclosure using digits or spoken amounts requires earlier verification. A recognized marketing offer following a recognized opt-out in the same call is a violation. Same-time opt-outs and resets take precedence. A gap makes the prior state uncertain and keeps the call under review unless a definite violation is found. Exact duplicate events are ignored. Conflicting copies and malformed records stop the input with a line number.
 
 The output contains the call ID, overall verdict, and ordered findings with policy, time, reason, and evidence IDs. A pass means the implemented checks found no violation or uncertainty signal. The phrase recognizer covers limited English constructions. Audio transcription, cross-call opt-out storage, and legal policy interpretation are outside this prototype.
 
@@ -44,3 +44,11 @@ python -m src.run --benchmark 100000
 ```
 
 The seeded generator shuffles 6–25 events per call and varies verification and disclosure times. Throughput includes generation and in-memory verification. The latency percentile times verification alone. This benchmark excludes audio, JSON transport, disk persistence, and network delay. The twelve labeled examples serve as a public regression set. They are too small for a production accuracy estimate.
+
+To measure the CLI including JSON decoding and writing decisions to disk, run:
+
+```sh
+python -m src.benchmark_cli
+```
+
+This separate workload replays 100,000 shuffled repetitions of the 12 short labeled calls. It times the auditor subprocess, then checks every output ID and verdict. Fixture generation and result verification are outside the timer. Use `--calls 120` for a quick check. The language tests separately exercise spoken amounts, indirect disclosures, unrelated transactions, and uncertain statements.

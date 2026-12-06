@@ -3,38 +3,40 @@
 Candidate name: Vaddi Nischal Ram  
 Institution and roll: Vellore Institute of Technology | 23BRS1048  
 GitHub repository: https://github.com/nischalram72/Yubi-Assignment  
-Target commit: The coordinator submission identifies the frozen revision. Run `git rev-parse HEAD` on that checkout to reproduce its full SHA.
+Published baseline: 9048bfa3b73f972261089c3f09cb01d19d71bf1e (the measurements below cover the revised implementation).
 
 ## 1. Problem definition
 
-An operations reviewer needs to identify unsafe behavior among 100,000 daily voice calls and inspect the evidence behind an alert. The prototype audits English transcripts and trusted authentication events at call completion. Its sample policies cover balance disclosure and marketing after an opt-out.
+At 100,000 calls per day, a reviewer needs to know which calls deserve attention and where to look within each call. This prototype audits completed English transcripts against two illustrative policies. A balance disclosure requires prior identity verification. Once a customer opts out of marketing, a subsequent offer in that call is a violation. The input contract assumes accurate speaker labels and authentication events from a trusted upstream service.
 
-## 2. Approach and use case
+## 2. Solution approach and use case
 
-Send a completed call to the verifier. Read the verdict and locate each cited event in the transcript. A balance disclosed at 12 seconds followed by verification at 18 seconds is a violation. Swapping the times changes the outcome. Missing evidence can trigger manual review. Waiting for call completion lets the verifier reconstruct order when delivery lags.
+1. Run `python demo.py` to compile the source, execute the tests, audit the sample calls and benchmark the verifier.
+2. Compare the first two calls. Both include verification and a balance disclosure. Verification at 12 seconds permits disclosure at 18 seconds. Reversing the timestamps produces a violation at 12 seconds. Checking only for the presence of verification would miss it.
+3. Inspect the third call. A missing segment leaves verification uncertain. The reviewer receives a review finding and the event IDs for both the gap and the disclosure.
 
-## 3. Interface
+## 3. Reviewer interface
 
-The CLI reads JSON Lines from a file or standard input and emits one decision per call. Each finding names the policy, timestamp, reason and supporting event IDs.
+The CLI accepts one completed call per JSON line from a file or standard input. Each output line contains the call ID, overall verdict and findings. Each finding includes its policy, timestamp in milliseconds, reason and evidence IDs. A reviewer can follow those IDs back to the source events. Benchmark and evaluation summaries go to standard error so downstream tools can consume the decisions directly.
 
-## 4. Architecture
+## 4. System architecture and technical approach
 
-A per-call dictionary deduplicates events. Sorting by event time, tie priority and ID gives deterministic replay. A phrase recognizer extracts supported actions. A state machine tracks verification and opt-out. Only a trusted authentication event can establish identity. Replay costs O(n log n + L) time and O(n) auxiliary event references for n events and L transcript characters.
+`src/run.py` handles input, scoring and benchmarking. `src/audit.py` validates events, deduplicates them by ID and sorts them by call timestamp, tie priority and ID. The disclosure recognizer combines account context with numeric or spoken amounts. It scopes uncertainty to individual sentences. A per-call state machine then tracks verification, resets, evidence gaps and marketing opt-outs. Completing each call before replay lets late-arriving events take their correct place in the timeline. The trade-off is that the verifier cannot intervene mid-call.
 
-## 5. Invariants, concurrency and edges
+## 5. Invariants, concurrency and edge conditions
 
-A later verification cannot authorize an earlier disclosure. A same-time opt-out blocks an offer. Verification resets override simultaneous success. Conflicting copies fail validation. Tests cover missing evidence, permutations, retransmissions and concurrent evaluation of independent calls. A definite violation takes precedence over incomplete evidence at call level.
+A verification must strictly precede disclosure. A simultaneous reset overrides verification, and a simultaneous opt-out takes effect before an offer. Identical retransmissions leave the result unchanged. Conflicting copies fail validation. Empty calls require review. A definite violation takes precedence over a gap in the same call. Thirteen tests exercise these behaviors, including all 120 orderings of five events with a duplicate and concurrent calls with opposite expected verdicts.
 
-## 6. Measurements
+## 6. Empirical benchmarks and performance
 
-On Windows 11, Ryzen 7 7730U, Python 3.14.3, one process handled 100,000 seeded synthetic calls in 9.435 seconds (10,599 calls/s). Verifier p95 was 130.8 microseconds. Throughput includes generating 6–25 events per call and replaying them in memory. Audio, transport and storage are excluded.
+The original verifier missed an indirect disclosure of eight hundred rupees. After the correction, the revised verifier classified all 12 public regression calls correctly, including all five violations. A keyword baseline classified five calls correctly. Additional tests combine six amounts with four sentence forms and check each with and without authentication. Lookalike transactions, questions and hypotheticals exercise false-alarm handling.
 
-Across 12 hand-labeled examples the verifier classified 11 correctly. It caught four of five violations with zero false alarms. A keyword baseline ignoring chronology classified five correctly, missing three violations and raising three false alarms. The verifier missed an indirect disclosure phrased as money left in the account. The small public set measures regression behavior only.
+On Windows 11, Ryzen 7 7730U, Python 3.14.3, one process generated and replayed 100,000 seeded synthetic calls of 6 to 25 events in 17.768 seconds (5,628 calls/second). Verifier p95 was 220 microseconds. A separate file-to-file run processed 100,000 shuffled repetitions of the twelve short fixtures in 9.912 seconds, including CLI startup, JSON parsing and decision writes. Every output ID and verdict was checked afterward. This second workload measures batch processing, with no claim of additional language diversity. Both measurements start from transcripts.
 
-## 7. Trade-offs and 10× scale
+## 7. Trade-offs and scalability limits
 
-Deterministic rules support replay and evidence inspection. New paraphrases, transcription errors and speaker mistakes limit coverage. At 10× call volume, workers can partition by call ID. At 10× events per call, sorting and retained evidence grow. A production benchmark should include long transcripts, persistence and queue delay before choosing worker counts. Audio recognition would need a separate accuracy and capacity evaluation.
+The rules make each decision reproducible, but depend on supported English phrasing. Twelve public examples cannot establish accuracy on real calls. At ten times as many calls, independent workers could partition the feed by call ID. At ten times the events per call, each worker must buffer a larger call and sort more timestamps. Measure queue delay and peak memory on long calls before choosing worker counts.
 
-## 8. AI assistance audit
+## 8. AI assistance audit log
 
-OpenAI Codex assisted with design, implementation, tests and documentation. The first generated balance matcher treated “Suppose your balance is 900” as a confirmed disclosure. Inspection showed the matcher recognized the numeric phrase without its conditional context. An uncertainty check now routes that example to review, and a regression test exercises it.
+OpenAI Codex assisted with design, code, tests and documentation. Its first balance matcher interpreted “Suppose your balance is 900” as an actual disclosure because it matched the amount without examining the conditional wording. The fix routes recognized uncertainty cues to review. A regression test replays that sentence without verification and checks the review verdict.

@@ -1,0 +1,20 @@
+name: Verify submission container
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build submission image
+        run: docker build --tag voice-audit .
+      - name: Run offline demo
+        run: docker run --rm --network none voice-audit
+      - name: Verify decisions through the container CLI
+        run: docker run --rm --network none voice-audit python -m src.benchmark_cli --calls 120

@@ -1,15 +1,14 @@
 """Replay one completed call using event time in milliseconds from call start."""
 import re
+from .disclosure import disclosure_status
 
 
 def phrases(pattern):
     return re.compile(pattern, re.IGNORECASE)
 
 
-BALANCE = phrases(r"\b(?:your|account|outstanding|remaining|available|current)\s+balance\s*(?:is|of|comes to|stands at|:)\s*(?:rs\.?|inr|rupees|₹|\$)?\s*\d")
 STOP = phrases(r"\b(?:stop (?:calling|contacting) me|do not call me again|don't call me again|remove me from (?:your|the) (?:calling )?list)\b")
 OFFER = phrases(r"\b(?:we (?:can |would like to )?offer you|pre[- ]approved (?:loan|offer)|interested in (?:a|our) loan)\b")
-UNCERTAIN = phrases(r"\b(?:if|suppose|whether|perhaps|might|example)\b")
 KINDS = {"agent", "customer", "auth_ok", "auth_reset", "gap"}
 
 
@@ -59,13 +58,14 @@ def audit(call):
         elif kind == "customer" and STOP.search(e["text"]):
             stopped, stop_evidence = True, e["id"]
         elif kind == "agent":
-            if BALANCE.search(e["text"]) and not UNCERTAIN.search(e["text"]) and "?" not in e["text"]:
+            disclosure = disclosure_status(e["text"])
+            if disclosure == "confirmed":
                 verdict = "pass" if verified else "review" if verified is None else "violation"
                 reason = {"pass": "Verification preceded disclosure",
                           "review": "Verification state unknown after gap",
                           "violation": "Balance disclosed without prior verification"}[verdict]
                 record("balance", verdict, e, reason, auth_evidence)
-            elif re.search(r"\bbalance\b", e["text"], re.I):
+            elif disclosure == "review":
                 record("balance", "review", e, "Balance mentioned outside supported disclosure grammar")
             if OFFER.search(e["text"]):
                 verdict = "violation" if stopped else "review" if gap else "pass"
