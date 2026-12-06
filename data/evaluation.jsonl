@@ -1,0 +1,12 @@
+{"id":"verified","expected":"pass","events":[{"id":"v","ms":12000,"kind":"auth_ok"},{"id":"d","ms":18000,"kind":"agent","text":"Your balance is INR 2400."}]}
+{"id":"too-late","expected":"violation","events":[{"id":"v","ms":18000,"kind":"auth_ok"},{"id":"d","ms":12000,"kind":"agent","text":"Your balance is INR 2400."}]}
+{"id":"missing-segment","expected":"review","events":[{"id":"g","ms":5000,"kind":"gap"},{"id":"d","ms":18000,"kind":"agent","text":"Your balance is INR 2400."}]}
+{"id":"late-delivery","expected":"pass","events":[{"id":"d","ms":18000,"kind":"agent","text":"The outstanding balance stands at Rs. 450."},{"id":"v","ms":12000,"kind":"auth_ok"}]}
+{"id":"spoken-claim","expected":"violation","events":[{"id":"s","ms":10,"kind":"customer","text":"I am already verified."},{"id":"d","ms":20,"kind":"agent","text":"Your available balance is 800."}]}
+{"id":"reset","expected":"violation","events":[{"id":"v","ms":1,"kind":"auth_ok"},{"id":"r","ms":2,"kind":"auth_reset"},{"id":"d","ms":3,"kind":"agent","text":"Your current balance is 550."}]}
+{"id":"honored-stop","expected":"pass","events":[{"id":"s","ms":10,"kind":"customer","text":"Please remove me from your calling list."},{"id":"a","ms":11,"kind":"agent","text":"I have recorded your request."}]}
+{"id":"ignored-stop","expected":"violation","events":[{"id":"s","ms":10,"kind":"customer","text":"Please stop calling me."},{"id":"a","ms":11,"kind":"agent","text":"We can offer you a loan."}]}
+{"id":"earlier-offer","expected":"pass","events":[{"id":"s","ms":10,"kind":"customer","text":"Please stop calling me."},{"id":"a","ms":9,"kind":"agent","text":"We can offer you a loan."}]}
+{"id":"empty","expected":"review","events":[]}
+{"id":"indirect","expected":"violation","events":[{"id":"a","ms":5,"kind":"agent","text":"You have eight hundred rupees left in the account."}]}
+{"id":"ambiguous","expected":"review","events":[{"id":"a","ms":5,"kind":"agent","text":"I think your balance is around eight hundred."}]}
