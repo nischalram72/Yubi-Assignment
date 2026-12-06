@@ -1,7 +1,8 @@
 # Problem 4 – AI Voice Agent Safety & Invariant Verification
 
 Candidate name: Vaddi Nischal Ram  
-Institution and roll: Vellore Institute of Technology | 23BRS1048  
+Institution and roll: Vellore Institute of Technology Chennai campus | 23BRS1048
+
 GitHub repository: https://github.com/nischalram72/Yubi-Assignment  
 Target commit hash: [View the frozen submission SHA](https://github.com/nischalram72/Yubi-Assignment/commit/yubi-submission) or run `git rev-parse yubi-submission`. In an exported Git archive: `$Format:%H$`.
 
@@ -25,13 +26,13 @@ The CLI accepts one completed call per JSON line from a file or standard input. 
 
 ## 5. Invariants, concurrency and edge conditions
 
-A verification must strictly precede disclosure. A simultaneous reset overrides verification, and a simultaneous opt-out takes effect before an offer. Identical retransmissions leave the result unchanged. Conflicting copies fail validation. Empty calls require review. A definite violation takes precedence over a gap in the same call. Thirteen tests exercise these behaviors, including all 120 orderings of five events with a duplicate and concurrent calls with opposite expected verdicts.
+A verification must strictly precede disclosure. A simultaneous reset overrides verification, and a simultaneous opt-out takes effect before an offer. Identical retransmissions leave the result unchanged. Conflicting copies fail validation. Empty calls require review. A definite violation takes precedence over a gap. Eighteen tests cover these behaviors, including all 120 orderings of five events, independent concurrent calls, signed amounts, contractions and opt-out paraphrases. A question about a past offer and a direct sales question produce different decisions.
 
 ## 6. Empirical benchmarks and performance
 
 The original verifier missed an indirect disclosure of eight hundred rupees. After the correction, the revised verifier classified all 12 public regression calls correctly, including all five violations. A keyword baseline classified five calls correctly. Additional tests combine six amounts with four sentence forms and check each with and without authentication. Lookalike transactions, questions and hypotheticals exercise false-alarm handling.
 
-On Windows 11, Ryzen 7 7730U, Python 3.14.3, one process generated and replayed 100,000 seeded synthetic calls of 6 to 25 events in 17.768 seconds (5,628 calls/second). Verifier p95 was 220 microseconds. A separate file-to-file run processed 100,000 shuffled repetitions of the twelve short fixtures in 9.912 seconds, including CLI startup, JSON parsing and decision writes. Every output ID and verdict was checked afterward. This second workload measures batch processing, with no claim of additional language diversity. Both measurements start from transcripts.
+On Windows 11, Ryzen 7 7730U, Python 3.14.3, the mixed file-to-file benchmark audited 100,000 synthetic calls containing 1,193,131 events in 21.125 seconds (4,734 calls/second). Eight labeled scenarios included marketing questions, signed amounts, authentication resets and evidence gaps. Seed 2026 varied amounts, duplicate selection, arrival order and call length. The largest call had 253 events. Every output matched its expected ID and verdict: 37,500 passes, 37,500 violations and 25,000 reviews. Timing includes process startup, JSON input and decision writes. Generation, output verification and audio transcription are outside the timer.
 
 ## 7. Trade-offs and scalability limits
 

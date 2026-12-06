@@ -63,3 +63,24 @@ class Invariants(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(run()["verdict"], "review")
+
+    def test_marketing_scope(self):
+        for text, expected in [
+            ("There is no pre-approved loan.", "pass"),
+            ("Your pre-approved offer is not available.", "pass"),
+            ("Did you receive a pre-approved offer?", "pass"),
+            ("Did we offer you a loan yesterday", "pass"),
+            ("Are you interested in a loan?", "violation"),
+            ("We offer you a loan with no fees.", "violation"),
+            ("We cannot offer you credit, but would you like a loan?", "violation"),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(run(self.s, event("agent", 6, text))["verdict"], expected)
+
+    def test_opt_out_variations(self):
+        for text in ("No more promotional calls.", "Take my number off your marketing list.",
+                     "Please don't contact me.", "I don’t want any more calls.",
+                     "Add me to your do-not-call list."):
+            with self.subTest(text=text):
+                self.assertEqual(run(event("customer", 1, text), self.o)["verdict"], "violation")
+        self.assertEqual(run(event("customer", 1, "Don't stop calling me."), self.o)["verdict"], "pass")

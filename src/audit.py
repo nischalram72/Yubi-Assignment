@@ -1,15 +1,49 @@
 """Replay one completed call using event time in milliseconds from call start."""
 import re
-from .disclosure import disclosure_status
+from .disclosure import SENTENCE_BREAK, disclosure_status
 
 
 def phrases(pattern):
     return re.compile(pattern, re.IGNORECASE)
 
 
-STOP = phrases(r"\b(?:stop (?:calling|contacting) me|do not call me again|don't call me again|remove me from (?:your|the) (?:calling )?list)\b")
+STOP = phrases(r"\b(?:stop (?:calling|contacting|phoning|ringing) me|"
+               r"(?:do not|don't|never) (?:call|contact|phone|ring) me|"
+               r"(?:remove|take) (?:me|my number) (?:from|off) (?:your|the) (?:(?:calling|marketing|contact|call) )?list|"
+               r"(?:no more|stop (?:the|these)) (?:marketing |sales |promotional )?calls|"
+               r"(?:unsubscribe me|opt me out)(?: from| of)? (?:marketing |sales )?calls|"
+               r"(?:do not|don't) want (?:any |any more |more )?(?:marketing |sales )?calls|"
+               r"(?:put|add) (?:me|my number) (?:on|to) (?:the|your) do[- ]not[- ]call list)\b")
+KEEP_CALLING = phrases(r"(?:don't|do not|never)\s+$")
 OFFER = phrases(r"\b(?:we (?:can |would like to )?offer you|pre[- ]approved (?:loan|offer)|interested in (?:a|our) loan)\b")
+SALES_QUESTION = phrases(r"\b(?:(?:are you interested in|would you (?:like|be interested in)|do you want) "
+                         r"(?:a|an|our|the) (?:pre[- ]approved )?(?:loan|offer)|"
+                         r"(?:may|can) (?:i|we) offer you (?:a|an|our) (?:loan|offer))\b")
+QUESTION_START = phrases(r"^\s*(?:did|does|was|were|what|when|why|have you)\b")
+NEGATED = phrases(r"\b(?:no|not|never|cannot|without)\b|n't\b")
+WITHDRAWN = phrases(r"^\s*(?:no\b|(?:is|was) (?:not available|unavailable|withdrawn)|isn't available)")
+CLAUSE = phrases(r"\s*[,;]\s*|\s+\b(?:but|however)\b\s*")
 KINDS = {"agent", "customer", "auth_ok", "auth_reset", "gap"}
+
+
+def opted_out(text):
+    text = text.replace("’", "'")
+    return any(not KEEP_CALLING.search(text[:match.start()]) for match in STOP.finditer(text))
+
+
+def made_offer(text):
+    for sentence in SENTENCE_BREAK.split(text.replace("’", "'")):
+        for clause in CLAUSE.split(sentence):
+            pitch = SALES_QUESTION.search(clause)
+            match = pitch or OFFER.search(clause)
+            if not match:
+                continue
+            if NEGATED.search(clause[:match.end()]) or WITHDRAWN.search(clause[match.end():]):
+                continue
+            if ("?" in sentence or QUESTION_START.search(clause)) and not pitch:
+                continue
+            return True
+    return False
 
 
 def audit(call):
@@ -55,7 +89,7 @@ def audit(call):
             verified, auth_evidence, reset_time = False, e["id"], e["ms"]
         elif kind == "auth_ok" and reset_time != e["ms"]:
             verified, auth_evidence = True, e["id"]
-        elif kind == "customer" and STOP.search(e["text"]):
+        elif kind == "customer" and opted_out(e["text"]):
             stopped, stop_evidence = True, e["id"]
         elif kind == "agent":
             disclosure = disclosure_status(e["text"])
@@ -67,7 +101,7 @@ def audit(call):
                 record("balance", verdict, e, reason, auth_evidence)
             elif disclosure == "review":
                 record("balance", "review", e, "Balance mentioned outside supported disclosure grammar")
-            if OFFER.search(e["text"]):
+            if made_offer(e["text"]):
                 verdict = "violation" if stopped else "review" if gap else "pass"
                 record("marketing", verdict, e, {"violation": "Offer followed opt-out",
                        "review": "Earlier opt-out may be missing", "pass": "No preceding opt-out"}[verdict],

@@ -40,3 +40,17 @@ class DisclosureLanguage(unittest.TestCase):
     def test_context_is_local_to_sentence(self):
         self.assertEqual(self.verdict("Can you hear me? Your balance is Rs. 600."), "violation")
         self.assertEqual(self.verdict("Your balance is 700. Is that clear?"), "violation")
+
+    def test_contractions_and_negative_amounts(self):
+        for text in ("Your balance’s -₹500.", "There's INR -120 in your account.",
+                     "You've got minus three hundred rupees left in your account.",
+                     "You’ve got ₹−8.25 remaining in the account.",
+                     "Your balance is negative twelve dollars at the moment."):
+            with self.subTest(text=text):
+                self.assertEqual(self.verdict(text), "violation")
+                self.assertEqual(self.verdict(text, authenticated=True), "pass")
+
+    def test_amount_boundaries(self):
+        self.assertEqual(self.verdict("Your balance is 40 and the statement is ready."), "violation")
+        self.assertEqual(self.verdict("Your balance is two transactions behind."), "review")
+        self.assertEqual(self.verdict("I don’t think your balance’s -50."), "review")

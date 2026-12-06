@@ -10,7 +10,7 @@ From this directory with Python 3.14.3 installed:
 python demo.py
 ```
 
-This compiles the source, runs 13 tests, audits the 12 labeled examples, and benchmarks 10,000 synthetic calls. The implementation uses only the Python standard library. The Dockerfile pins Python 3.14.3 and the base image digest. To reproduce the CI demo with Docker, run these commands from the repository root:
+This compiles the source, runs the regression suite, audits the 12 labeled examples, and benchmarks 10,000 synthetic calls. The implementation uses only the Python standard library. The Dockerfile pins Python 3.14.3 and the base image digest. To reproduce the CI demo with Docker, run these commands from the repository root:
 
 ```sh
 docker build -t yubi-voice-audit .
@@ -59,3 +59,5 @@ python -m src.benchmark_cli
 ```
 
 This separate workload replays 100,000 shuffled repetitions of the 12 short labeled calls. It times the auditor subprocess, then checks every output ID and verdict. Fixture generation and result verification are outside the timer. Use `--calls 120` for a quick check. The language tests separately exercise spoken amounts, indirect disclosures, unrelated transactions, and uncertain statements.
+
+For a mixed stress test, run `python -m src.benchmark_cli --mixed --calls 100000`. Eight scenarios cover both policies, gaps, resets, questions, and negation. Seed 2026 controls amounts, event order, duplicate delivery and call length. Every hundredth call adds 150–250 filler events. The output reports the actual event count, largest call, verdict distribution and verified throughput.
